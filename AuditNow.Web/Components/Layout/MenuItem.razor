@@ -1,0 +1,97 @@
+@if (HasChildren)
+{
+    <li class="@(IsNested ? "dropdown-submenu" : "nav-item dropdown")">
+        <a class="@(IsNested ? "dropdown-item dropdown-toggle" : "nav-link dropdown-toggle text-light")"
+           href="#"
+           data-bs-toggle="dropdown"
+           role="button"
+           aria-expanded="false">
+            @if (!string.IsNullOrWhiteSpace(Item.IconClass))
+            {
+                <i class="@Item.IconClass me-1"></i>
+            }
+            @Item.DisplayName
+        </a>
+
+        <ul class="dropdown-menu">
+            @foreach (var child in Item.Children)
+            {
+                <MenuItem Item="child" IsNested="true" UrlBuilder="UrlBuilder" />
+            }
+        </ul>
+    </li>
+}
+else if (IsNested)
+{
+    <li>
+        <a class="dropdown-item" href="@BuildHref(Item)">
+            @if (!string.IsNullOrWhiteSpace(Item.IconClass))
+            {
+                <i class="@Item.IconClass me-1"></i>
+            }
+            @Item.DisplayName
+        </a>
+    </li>
+}
+else
+{
+    <li class="nav-item">
+        <a class="nav-link text-light" href="@BuildHref(Item)">
+            @if (!string.IsNullOrWhiteSpace(Item.IconClass))
+            {
+                <i class="@Item.IconClass me-1"></i>
+            }
+            @Item.DisplayName
+        </a>
+    </li>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required MenuItemDto Item { get; set; }
+
+    [Parameter]
+    public bool IsNested { get; set; }
+
+    [Parameter]
+    public Func<MenuItemDto, string>? UrlBuilder { get; set; }
+
+    private bool HasChildren => Item.Children?.Count > 0;
+
+    private string BuildHref(MenuItemDto item)
+    {
+        if (UrlBuilder is not null)
+        {
+            return UrlBuilder(item);
+        }
+
+        return BuildDefaultHref(item);
+    }
+
+    private static string BuildDefaultHref(MenuItemDto item)
+    {
+        var segments = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(item.Area))
+        {
+            segments.Add(item.Area);
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.Controller))
+        {
+            segments.Add(item.Controller);
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.Action))
+        {
+            segments.Add(item.Action);
+        }
+
+        if (segments.Count == 0)
+        {
+            return "#";
+        }
+
+        return "/" + string.Join('/', segments).ToLowerInvariant();
+    }
+}

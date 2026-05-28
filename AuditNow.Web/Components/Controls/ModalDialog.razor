@@ -1,0 +1,86 @@
+@typeparam T
+@namespace Julia.Components.Replica
+
+@if(IsParameterSet)
+{
+    <div @ref="mModalDialogElement" class="modal fade" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby='@(Title is not null ? mTitleId : null)'>
+        <div class="@BuildDialogClassAttribute()">
+            <div class="modal-content">
+                @if(Title is not null)
+                {
+                    <div class="modal-header">
+                        <h5 id="@mTitleId" class="modal-title">@Title</h5>
+                    </div>
+                }
+                <div class="@BuildBodyClassAttribute()">
+                    @try
+                    {
+                        if(Data is not null)
+                        {
+                            @BodyContent(Data)
+                        }
+                        else if(mStaleData is not null)
+                        {
+                            @BodyContent(mStaleData)
+                        }
+                    }
+                    catch(Exception ex)
+                    {
+                        TS.LogError(ex, "Error Executing BodyContent!");
+                    }
+                    @if(mValidateActionResult is not null && mValidateActionResult.IsComplete && (mValidateActionResult.Message is not null || mValidateActionResult.Exception is not null))
+                    {
+                        string tAlertCategory = mValidateActionResult.IsSuccess ? "alert-success" : "alert-warning";
+                        <hr class="text-light"/>
+                        <div class="alert @tAlertCategory m-2">
+                            @if(mValidateActionResult.Message is not null)
+                            {
+                                <div class="alert-heading fw-bold">@mValidateActionResult.Message</div>
+                            }
+                            @if(mValidateActionResult.Exception is not null)
+                            {
+                                <ExceptionView Exception="mValidateActionResult.Exception"/>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer justify-content-between">
+                    @{
+                        int tLeftButtonCount = 0, tRightButtonCount = 0;
+                    }
+                    <div>
+                        @if(ActionButtonList is not null)
+                        {
+                            foreach(var tEntry in ActionButtonList)
+                            {
+                                if(!tEntry.AlignLeft) continue;
+                                string tActionKey = tEntry.ActionKey;
+                                <button type="button" class="@BuildButtonClass(tEntry.ButtonCSS, tLeftButtonCount > 0)" @onclick="async e => await ActionButton_OnClick(e, tActionKey)">@tEntry.Text</button>
+                                tLeftButtonCount++;
+                            }
+                        }
+                        @BeginAlignedButtons?.Invoke(ActionButton_OnClick)
+                    </div>
+                    <div>
+                        @if(ActionButtonList is not null)
+                        {
+                            foreach(var tEntry in ActionButtonList)
+                            {
+                                if(tEntry.AlignLeft) continue;
+                                string tActionKey = tEntry.ActionKey;
+                                <button type="button" class="@BuildButtonClass(tEntry.ButtonCSS, tRightButtonCount > 0)" @onclick="async e => await ActionButton_OnClick(e, tActionKey)">@tEntry.Text</button>
+                                tRightButtonCount++;
+                            }
+                        }
+                        @EndAlignedButtons?.Invoke(ActionButton_OnClick)
+                        @if(DefaultButtons)
+                        {
+                            <text><button type="button" class="btn btn-outline-dark @(tRightButtonCount > 0 ? "ms-2" : "")" @onclick="async e => await ActionButton_OnClick(e, ReplicaModalDialog.CancelActionKey)">Cancel</button></text>
+                            <text><button type="button" class="btn btn-primary ms-2" @onclick="async e => await ActionButton_OnClick(e, ReplicaModalDialog.OkActionKey)">Ok</button></text>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}

@@ -1,0 +1,39 @@
+﻿@implements IDisposable
+@inject AppState AppState
+
+<div style="position: relative; width: @Width; height: @Height;">
+    <img src="@IdleImage" alt="Idle/Busy Icon" style="position: absolute; left: 0; top: 0; width: @Width; height: @Height; transition: opacity 0.5s ease-in-out; opacity: @IdleOpacityCSS">
+    <img src="@BusyImage" alt="Idle/Busy Icon" style="position: absolute; left: 0; top: 0; width: @Width; height: @Height; transition: opacity 0.5s ease-in-out; opacity: @BusyOpacityCSS">
+</div>
+
+@code
+{
+    [Parameter]
+    public string IdleImage { get; set; } = "";
+    [Parameter]
+    public string BusyImage { get; set; } = "";
+    [Parameter]
+    public string Width { get; set; } = "32px";
+    [Parameter]
+    public string Height { get; set; } = "32px";
+    private string BusyOpacityCSS => IsBusy ? "1" : "0";
+    private string IdleOpacityCSS => IsBusy ? "0" : "1";
+
+    public bool IsBusy => AppState.IsBusyFlag;
+
+    protected override Task OnInitializedAsync()
+    {
+        AppState.BusyStateChanged += StateOnBusyStateChanged;
+        return base.OnInitializedAsync();
+    }
+
+    void IDisposable.Dispose()
+    {
+        AppState.BusyStateChanged -= StateOnBusyStateChanged;
+    }
+
+    private void StateOnBusyStateChanged(object? sender, EventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+}

@@ -1,0 +1,77 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Extensions\AsyncIEnumerableExtensions.cs" />
+    <Compile Remove="IdentityContext.cs" />
+    <Compile Remove="Mapping\Builders\AccountBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AccountCategoryBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AccountGroupBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AccountGroupLinkBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AccountTreeBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AccountTreeNodeBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AccountTreeNodeLinkBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AccountTypeBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AddressBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AddressLinkBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AssetBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AssetCategoryBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AssetHierarchyBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AssetLinkBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AssetTypeBuilder.cs" />
+    <Compile Remove="Mapping\Builders\AttachmentBuilder.cs" />
+    <Compile Remove="Mapping\Builders\ComplianceAssetBuilder.cs" />
+    <Compile Remove="Mapping\Builders\ComplianceCategoryBuilder.cs" />
+    <Compile Remove="Mapping\Builders\ComplianceDefinitionBuilder.cs" />
+    <Compile Remove="Mapping\Builders\ComplianceDocumentBuilder.cs" />
+    <Compile Remove="Mapping\Builders\ContactBuilder.cs" />
+    <Compile Remove="Mapping\Builders\ContactLinkBuilder.cs" />
+    <Compile Remove="Mapping\Builders\CountryBuilder.cs" />
+    <Compile Remove="Mapping\Builders\DepartmentBuilder.cs" />
+    <Compile Remove="Mapping\Builders\DepreciationBuilder.cs" />
+    <Compile Remove="Mapping\Builders\DepreciationTypeBuilder.cs" />
+    <Compile Remove="Mapping\Builders\EmailBuilder.cs" />
+    <Compile Remove="Mapping\Builders\EmailLinkBuilder.cs" />
+    <Compile Remove="Mapping\Builders\EmailQueueBuilder.cs" />
+    <Compile Remove="Mapping\Builders\EmployeeBuilder.cs" />
+    <Compile Remove="Mapping\Builders\EntityTypeBuilder.cs" />
+    <Compile Remove="Mapping\Builders\FinancialYearBuilder.cs" />
+    <Compile Remove="Mapping\Builders\GroupBuilder.cs" />
+    <Compile Remove="Mapping\Builders\GroupUserBuilder.cs" />
+    <Compile Remove="Mapping\Builders\LinkTypeBuilder.cs" />
+    <Compile Remove="Mapping\Builders\LocationBuilder.cs" />
+    <Compile Remove="Mapping\Builders\ModelBuilder.cs" />
+    <Compile Remove="Mapping\Builders\MunicipalityBuilder.cs" />
+    <Compile Remove="Mapping\Builders\OrganisationBuilder.cs" />
+    <Compile Remove="Mapping\Builders\PhoneBuilder.cs" />
+    <Compile Remove="Mapping\Builders\PortfolioBuilder.cs" />
+    <Compile Remove="Mapping\Builders\ProcurementBuilder.cs" />
+    <Compile Remove="Mapping\Builders\ProcurementTypeBuilder.cs" />
+    <Compile Remove="Mapping\Builders\ProvinceBuilder.cs" />
+    <Compile Remove="Mapping\Builders\SiteBuilder.cs" />
+    <Compile Remove="Mapping\Builders\StatusBuilder.cs" />
+    <Compile Remove="Mapping\Builders\UoMBuilder.cs" />
+    <Compile Remove="Mapping\Builders\UoMTypeBuilder.cs" />
+    <Compile Remove="Mapping\Builders\UserBuilder.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentMigrator.Runner.MySql" Version="8.0.1" />
+    <PackageReference Include="FluentMigrator.Runner.Postgres" Version="8.0.1" />
+    <PackageReference Include="FluentMigrator.Runner.SqlServer" Version="8.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.7" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Proxies" Version="10.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AuditNow.CrossCutting.Identity\AuditNow.CrossCutting.Identity.csproj" />
+  </ItemGroup>
+
+</Project>

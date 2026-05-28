@@ -1,0 +1,32 @@
+.nav-item {
+    font-size: 0.95rem;
+}
+
+.nav-item>.nav-link {
+    border-radius: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    transition: background-color 0.2s ease-in-out;
+}
+
+.nav-item>.nav-link:hover,
+.nav-item.dropdown>.nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #fff;
+}
+
+.dropdown-submenu {
+    position: relative;
+}
+
+.dropdown-submenu>.dropdown-menu {
+    top: 0;
+    left: 100%;
+    margin-top: -0.25rem;
+}
+
+@media (max-width: 991.98px) {
+    .dropdown-submenu>.dropdown-menu {
+        left: 0;
+        margin-left: 1rem;
+    }
+}

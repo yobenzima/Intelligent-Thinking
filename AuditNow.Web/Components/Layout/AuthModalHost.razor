@@ -1,0 +1,474 @@
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
+@using AuditNow.CrossCutting.Identity.Models.ViewModels
+@inject AuthApiClient AuthApiClient
+@inject NavigationManager NavigationManager
+
+<ModalDialog T="AuthModalState" @ref="mDialog" Title="@DialogTitle" Size="ReplicaModalDialog.Size.Large">
+    <BodyContent Context="modal">
+        <div class="auth-modal-shell">
+            @switch (modal.Step)
+            {
+                case AuthStep.SignIn:
+                    <form id="auth-signin-form" method="post" action="/auth/login">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="ReturnUrl" value="@modal.ReturnUrl" />
+
+                        @if (!string.IsNullOrWhiteSpace(modal.StatusMessage))
+                        {
+                            <div class="alert alert-success" role="alert">@modal.StatusMessage</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(modal.ErrorMessage))
+                        {
+                            <div class="alert alert-danger" role="alert">@modal.ErrorMessage</div>
+                        }
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label" for="auth-login-email">Email Address</label>
+                                <input id="auth-login-email" name="Email" type="email" class="form-control" @bind="modal.Login.Email" autocomplete="username" required />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="auth-login-password">Password</label>
+                                <input id="auth-login-password" name="Password" type="password" class="form-control" @bind="modal.Login.Password" autocomplete="current-password" required />
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input id="auth-login-remember" name="RememberMe" type="checkbox" class="form-check-input" value="true" @bind="modal.Login.RememberMe" />
+                                    <label class="form-check-label" for="auth-login-remember">Remember me</label>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                    break;
+                case AuthStep.Register:
+                    <EditForm EditContext="mRegisterEditContext" OnValidSubmit="HandleRegisterSubmitAsync" Context="formContext">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        @if (!string.IsNullOrWhiteSpace(modal.StatusMessage))
+                        {
+                            <div class="alert alert-success" role="alert">@modal.StatusMessage</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(modal.ErrorMessage))
+                        {
+                            <div class="alert alert-danger" role="alert">@modal.ErrorMessage</div>
+                        }
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label" for="auth-register-email">Email Address</label>
+                                <InputText id="auth-register-email" class="form-control" @bind-Value="modal.Register.Email" autocomplete="username" />
+                                <ValidationMessage For="@(() => modal.Register.Email)" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="auth-register-password">Password</label>
+                                <InputText id="auth-register-password" class="form-control" type="password" @bind-Value="modal.Register.Password" autocomplete="new-password" />
+                                <ValidationMessage For="@(() => modal.Register.Password)" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="auth-register-confirm">Confirm Password</label>
+                                <InputText id="auth-register-confirm" class="form-control" type="password" @bind-Value="modal.Register.ConfirmPassword" autocomplete="new-password" />
+                                <ValidationMessage For="@(() => modal.Register.ConfirmPassword)" />
+                            </div>
+                        </div>
+                    </EditForm>
+                    break;
+                case AuthStep.Reregister:
+                    <EditForm EditContext="mReregisterEditContext" OnValidSubmit="HandleReregisterSubmitAsync" Context="formContext">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        @if (!string.IsNullOrWhiteSpace(modal.StatusMessage))
+                        {
+                            <div class="alert alert-success" role="alert">@modal.StatusMessage</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(modal.ErrorMessage))
+                        {
+                            <div class="alert alert-danger" role="alert">@modal.ErrorMessage</div>
+                        }
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label" for="auth-reregister-email">Email Address</label>
+                                <InputText id="auth-reregister-email" class="form-control" @bind-Value="modal.Reregister.Email" autocomplete="username" />
+                                <ValidationMessage For="@(() => modal.Reregister.Email)" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="auth-reregister-password">Password</label>
+                                <InputText id="auth-reregister-password" class="form-control" type="password" @bind-Value="modal.Reregister.Password" autocomplete="new-password" />
+                                <ValidationMessage For="@(() => modal.Reregister.Password)" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="auth-reregister-confirm">Confirm Password</label>
+                                <InputText id="auth-reregister-confirm" class="form-control" type="password" @bind-Value="modal.Reregister.ConfirmPassword" autocomplete="new-password" />
+                                <ValidationMessage For="@(() => modal.Reregister.ConfirmPassword)" />
+                            </div>
+                        </div>
+                    </EditForm>
+                    break;
+                case AuthStep.Confirm:
+                    <EditForm EditContext="mConfirmEditContext" OnValidSubmit="HandleConfirmSubmitAsync" Context="formContext">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        @if (!string.IsNullOrWhiteSpace(modal.StatusMessage))
+                        {
+                            <div class="alert alert-success" role="alert">@modal.StatusMessage</div>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(modal.ErrorMessage))
+                        {
+                            <div class="alert alert-danger" role="alert">@modal.ErrorMessage</div>
+                        }
+
+                        <p class="text-muted mb-3">Check your email for the verification code, or request a fresh code below.</p>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label class="form-label" for="auth-confirm-email">Email Address</label>
+                                <InputText id="auth-confirm-email" class="form-control" @bind-Value="modal.Confirm.Email" autocomplete="username" />
+                                <ValidationMessage For="@(() => modal.Confirm.Email)" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="auth-confirm-code">Verification Code</label>
+                                <InputText id="auth-confirm-code" class="form-control text-uppercase" @bind-Value="modal.Confirm.Code" />
+                                <ValidationMessage For="@(() => modal.Confirm.Code)" />
+                            </div>
+                        </div>
+                    </EditForm>
+                    break;
+                case AuthStep.Complete:
+                    <div class="py-2">
+                        <div class="alert alert-success" role="alert">
+                            @(!string.IsNullOrWhiteSpace(modal.StatusMessage) ? modal.StatusMessage : "Your account is ready.")
+                        </div>
+                        <p class="mb-0 text-muted">You can sign in now using the email and password you just configured.</p>
+                    </div>
+                    break;
+                case AuthStep.Logout:
+                    <form id="auth-logout-form" method="post" action="/auth/logout">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="returnUrl" value="@modal.ReturnUrl" />
+
+                        <div class="alert alert-warning mb-0" role="alert">
+                            You are about to sign out of Audit Now.
+                        </div>
+                    </form>
+                    break;
+            }
+
+            @if (modal.IsBusy)
+            {
+                <div class="auth-modal-busy-overlay">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span>Working...</span>
+                    </div>
+                </div>
+            }
+        </div>
+    </BodyContent>
+    <EndAlignedButtons Context="dialogAction">
+        @switch (mState.Step)
+        {
+            case AuthStep.SignIn:
+                <button type="button" class="btn btn-outline-secondary" @onclick="CloseAsync">Close</button>
+                <button type="button" class="btn btn-outline-secondary ms-2" @onclick="ShowRegisterAsync">Register</button>
+                <button type="submit" class="btn btn-primary ms-2" form="auth-signin-form">Sign In</button>
+                break;
+            case AuthStep.Register:
+                <button type="button" class="btn btn-outline-secondary" disabled="@mState.IsBusy" @onclick="CloseAsync">Close</button>
+                <button type="button" class="btn btn-outline-secondary ms-2" disabled="@mState.IsBusy" @onclick="() => ShowSignInAsync()">Back to Sign In</button>
+                <button type="button" class="btn btn-outline-info ms-2" disabled="@mState.IsBusy" @onclick="ShowReregisterAsync">Re-Register</button>
+                <button type="button" class="btn btn-primary ms-2" disabled="@mState.IsBusy" @onclick="HandleRegisterSubmitAsync">Register</button>
+                break;
+            case AuthStep.Reregister:
+                <button type="button" class="btn btn-outline-secondary" disabled="@mState.IsBusy" @onclick="CloseAsync">Close</button>
+                <button type="button" class="btn btn-outline-secondary ms-2" disabled="@mState.IsBusy" @onclick="ShowRegisterAsync">Back to Register</button>
+                <button type="button" class="btn btn-info text-light ms-2" disabled="@mState.IsBusy" @onclick="HandleReregisterSubmitAsync">Re-Register</button>
+                break;
+            case AuthStep.Confirm:
+                <button type="button" class="btn btn-outline-secondary" disabled="@mState.IsBusy" @onclick="CloseAsync">Close</button>
+                <button type="button" class="btn btn-outline-secondary ms-2" disabled="@mState.IsBusy" @onclick="() => ShowSignInAsync()">Back to Sign In</button>
+                <button type="button" class="btn btn-outline-primary ms-2" disabled="@mState.IsBusy" @onclick="HandleResendConfirmationAsync">Resend Code</button>
+                <button type="button" class="btn btn-primary ms-2" disabled="@mState.IsBusy" @onclick="HandleConfirmSubmitAsync">Verify</button>
+                break;
+            case AuthStep.Complete:
+                <button type="button" class="btn btn-outline-secondary" @onclick="CloseAsync">Close</button>
+                <button type="button" class="btn btn-primary ms-2" @onclick="HandleCompleteSignInAsync">Go to Sign In</button>
+                break;
+            case AuthStep.Logout:
+                <button type="button" class="btn btn-outline-secondary" @onclick="CloseAsync">Cancel</button>
+                <button type="submit" class="btn btn-danger ms-2" form="auth-logout-form">Sign Out</button>
+                break;
+        }
+    </EndAlignedButtons>
+</ModalDialog>
+
+@code {
+    private ModalDialog<AuthModalState>? mDialog;
+    private AuthModalState mState = AuthModalState.Create();
+    private EditContext mRegisterEditContext = default!;
+    private EditContext mReregisterEditContext = default!;
+    private EditContext mConfirmEditContext = default!;
+
+    protected override void OnInitialized()
+    {
+        ResetEditContexts();
+    }
+
+    private string DialogTitle => mState.Step switch
+    {
+        AuthStep.SignIn => "Sign In",
+        AuthStep.Register => "Register",
+        AuthStep.Reregister => "Re-Register",
+        AuthStep.Confirm => "Verify Your Email",
+        AuthStep.Complete => "Complete",
+        AuthStep.Logout => "Sign Out",
+        _ => "Authentication"
+    };
+
+    public async Task ShowSignInAsync(string? returnUrl = null, string? error = null, string? email = null)
+    {
+        var preservedEmail = email ?? mState.Confirm.Email ?? mState.Register.Email ?? mState.Reregister.Email;
+        mState = AuthModalState.Create();
+        mState.ReturnUrl = string.IsNullOrWhiteSpace(returnUrl) ? BuildReturnUrl() : returnUrl;
+        mState.Step = AuthStep.SignIn;
+        mState.ErrorMessage = error;
+        mState.Login.Email = preservedEmail;
+        ResetEditContexts();
+        await ShowAsync();
+    }
+
+    public async Task ShowRegisterAsync()
+    {
+        var returnUrl = mState.ReturnUrl ?? BuildReturnUrl();
+        mState = AuthModalState.Create();
+        mState.ReturnUrl = returnUrl;
+        mState.Step = AuthStep.Register;
+        ResetEditContexts();
+        await ShowAsync();
+    }
+
+    public async Task ShowReregisterAsync()
+    {
+        if (string.IsNullOrWhiteSpace(mState.Reregister.Email) && !string.IsNullOrWhiteSpace(mState.Register.Email))
+        {
+            mState.Reregister.Email = mState.Register.Email;
+        }
+
+        ClearMessages();
+        mState.Step = AuthStep.Reregister;
+        ResetEditContexts();
+        await RefreshAsync();
+    }
+
+    public async Task ShowConfirmAsync(string? email = null, string? statusMessage = null)
+    {
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            mState.Confirm.Email = email;
+            mState.Resend.Email = email;
+            mState.Register.Email = email;
+            mState.Reregister.Email = email;
+        }
+
+        mState.Step = AuthStep.Confirm;
+        mState.StatusMessage = statusMessage;
+        mState.ErrorMessage = null;
+        ResetEditContexts();
+        await RefreshAsync();
+    }
+
+    public async Task OpenLogoutConfirmAsync()
+    {
+        mState = AuthModalState.Create();
+        mState.ReturnUrl = BuildReturnUrl();
+        mState.Step = AuthStep.Logout;
+        ResetEditContexts();
+        await ShowAsync();
+    }
+
+    private async Task ShowAsync()
+    {
+        if (mDialog is null)
+        {
+            return;
+        }
+
+        await mDialog.Show(DialogTitle, mState);
+    }
+
+    private Task RefreshAsync() => InvokeAsync(StateHasChanged);
+
+    private void ResetEditContexts()
+    {
+        mRegisterEditContext = new EditContext(mState.Register);
+        mReregisterEditContext = new EditContext(mState.Reregister);
+        mConfirmEditContext = new EditContext(mState.Confirm);
+    }
+
+    private void ClearMessages()
+    {
+        mState.ErrorMessage = null;
+        mState.StatusMessage = null;
+    }
+
+    private async Task HandleRegisterSubmitAsync()
+    {
+        ClearMessages();
+        if (!mRegisterEditContext.Validate())
+        {
+            return;
+        }
+
+        mState.IsBusy = true;
+        try
+        {
+            await AuthApiClient.RegisterAsync(mState.Register);
+            await ShowConfirmAsync(mState.Register.Email, "Registration successful. Enter the verification code from your email to activate your account.");
+        }
+        catch (Exception ex)
+        {
+            mState.ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            mState.IsBusy = false;
+        }
+    }
+
+    private async Task HandleReregisterSubmitAsync()
+    {
+        ClearMessages();
+        if (!mReregisterEditContext.Validate())
+        {
+            return;
+        }
+
+        mState.IsBusy = true;
+        try
+        {
+            await AuthApiClient.ReregisterAsync(mState.Reregister);
+            await ShowConfirmAsync(mState.Reregister.Email, "A new verification code has been sent to your email address.");
+        }
+        catch (Exception ex)
+        {
+            mState.ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            mState.IsBusy = false;
+        }
+    }
+
+    private async Task HandleConfirmSubmitAsync()
+    {
+        ClearMessages();
+        if (!mConfirmEditContext.Validate())
+        {
+            return;
+        }
+
+        mState.IsBusy = true;
+        try
+        {
+            await AuthApiClient.ConfirmRegistrationAsync(mState.Confirm.ToViewModel());
+            mState.Step = AuthStep.Complete;
+            mState.StatusMessage = "Your email has been verified. Sign in to continue.";
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            mState.ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            mState.IsBusy = false;
+        }
+    }
+
+    private async Task HandleResendConfirmationAsync()
+    {
+        ClearMessages();
+        var email = mState.Confirm.Email ?? mState.Register.Email ?? mState.Reregister.Email;
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            mState.ErrorMessage = "Enter your email address first.";
+            return;
+        }
+
+        mState.IsBusy = true;
+        try
+        {
+            mState.Resend.Email = email;
+            await AuthApiClient.ResendConfirmationEmailAsync(mState.Resend);
+            mState.StatusMessage = "A new confirmation email has been sent.";
+        }
+        catch (Exception ex)
+        {
+            mState.ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            mState.IsBusy = false;
+        }
+    }
+
+    private Task HandleCompleteSignInAsync() => ShowSignInAsync(mState.ReturnUrl, null, mState.Confirm.Email);
+
+    private async Task CloseAsync()
+    {
+        if (mDialog is not null)
+        {
+            await mDialog.HideAsync();
+        }
+    }
+
+    private string BuildReturnUrl()
+    {
+        var relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        return string.IsNullOrWhiteSpace(relative) ? "/" : "/" + relative;
+    }
+
+    private sealed class AuthModalState
+    {
+        public static AuthModalState Create() => new();
+
+        public AuthStep Step { get; set; } = AuthStep.SignIn;
+        public string? ReturnUrl { get; set; }
+        public bool IsBusy { get; set; }
+        public string? ErrorMessage { get; set; }
+        public string? StatusMessage { get; set; }
+        public LoginViewModel Login { get; } = new();
+        public RegisterViewModel Register { get; } = new();
+        public ReregisterViewModel Reregister { get; } = new();
+        public ConfirmRegistrationInput Confirm { get; } = new();
+        public ResendConfirmationEmailViewModel Resend { get; } = new();
+    }
+
+    private sealed class ConfirmRegistrationInput
+    {
+        [Required]
+        [EmailAddress]
+        public string? Email { get; set; }
+
+        [Required]
+        public string? Code { get; set; }
+
+        public ConfirmRegistrationViewModel ToViewModel() => new()
+        {
+            Email = Email,
+            Code = Code
+        };
+    }
+
+    private enum AuthStep
+    {
+        SignIn,
+        Register,
+        Reregister,
+        Confirm,
+        Complete,
+        Logout
+    }
+}

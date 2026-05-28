@@ -1,0 +1,278 @@
+﻿@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.WebUtilities
+@inject NavigationManager NavigationManager
+@inject UserContextApiClient UserContextApiClient
+@inject ILogger<MainLayout> Logger
+@inherits LayoutComponentBase
+
+<div class="page">
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark nav border-bottom box-shadow mb-3">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center" href="/">
+                    <img src="images/Logo.png" alt="Audit Now Logo" class="me-2" />
+                </a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbarCollapse"
+                        aria-controls="mainNavbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between" id="mainNavbarCollapse">
+                    <ul class="navbar-nav flex-grow-1">
+                        @if (IsMenuLoading)
+                        {
+                            <li class="nav-item d-flex align-items-center text-light small">
+                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                Loading menu...
+                            </li>
+                        }
+                        else if (MenuItems.Count > 0)
+                        {
+                            @foreach (var menuItem in MenuItems)
+                            {
+                                <MenuItem Item="menuItem" UrlBuilder="BuildMenuUrl" />
+                            }
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-light" href="/">Home</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-light" href="/dashboard">Dashboard</a>
+                            </li>
+                        }
+                    </ul>
+
+                    <div class="navbar-nav ms-auto mb-2 mb-lg-0 navbar-right-status-wrap">
+                        <span id="apiConnectionBadge" class="api-connection-badge conn-reconnecting me-4">API checking...</span>
+
+                        <AuthorizeView>
+                            <Authorized>
+                                <div class="dropdown">
+                                    <a class="btn btn-outline-light btn-sm dropdown-toggle d-flex align-items-center" href="#"
+                                       role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <img src="images/Logo.png" alt="Avatar" class="rounded-circle me-2 auth-avatar" />
+                                        Hello, @BuildDisplayName(context.User)
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><a class="dropdown-item" href="/">Welcome</a></li>
+                                        <li><a class="dropdown-item" href="/">Profile</a></li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li>
+                                            <button type="button" class="dropdown-item text-danger" @onclick="OpenLogoutModalAsync">Sign Out</button>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </Authorized>
+                            <NotAuthorized>
+                                <div class="d-flex justify-content-end align-items-center navbar-auth-actions">
+                                    <button type="button" class="btn btn-warning btn-sm me-1" @onclick="OpenRegisterModalAsync">Register</button>
+                                    <button type="button" class="btn btn-success btn-sm me-1" @onclick="OpenSignInModalAsync">Login</button>
+                                </div>
+                            </NotAuthorized>
+                        </AuthorizeView>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container flex-grow-1 d-flex flex-column">
+        <article class="content flex-grow-1">
+            @Body
+        </article>
+    </main>
+</div>
+
+<AuthModalHost @ref="mAuthModalHost" />
+
+<div id="blazor-error-ui" data-nosnippet>
+    An unhandled error has occurred.
+    <a href="." class="reload">Reload</a>
+    <span class="dismiss">🗙</span>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private AuthModalHost? mAuthModalHost;
+    private bool mHasResolvedAuthentication;
+    private bool mHandledAuthQuery;
+    private string? mMenuLoadedForUser;
+    private bool IsMenuLoading { get; set; } = true;
+
+    private List<MenuItemDto> MenuItems { get; set; } = [];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var authenticationState = AuthenticationStateTask is null
+            ? null
+            : await AuthenticationStateTask;
+
+        var user = authenticationState?.User;
+        var isAuthenticated = user?.Identity?.IsAuthenticated == true;
+        var userKey = isAuthenticated
+            ? user?.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? user?.Identity?.Name ?? "authenticated"
+            : null;
+
+        if (!mHasResolvedAuthentication || !string.Equals(userKey, mMenuLoadedForUser, StringComparison.Ordinal))
+        {
+            mHasResolvedAuthentication = true;
+            mMenuLoadedForUser = userKey;
+
+            if (!isAuthenticated)
+            {
+                MenuItems = [];
+                IsMenuLoading = false;
+            }
+            else
+            {
+                await LoadMenuAsync();
+            }
+        }
+
+        mHandledAuthQuery = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!mHandledAuthQuery && mAuthModalHost is not null)
+        {
+            mHandledAuthQuery = true;
+            await HandleAuthQueryAsync();
+        }
+    }
+
+    private async Task HandleAuthQueryAsync()
+    {
+        var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+        var query = QueryHelpers.ParseQuery(uri.Query);
+        if (!query.TryGetValue("auth", out var authMode))
+        {
+            return;
+        }
+
+        var error = query.TryGetValue("error", out var errorValue) ? errorValue.ToString() : null;
+        var returnUrl = query.TryGetValue("returnUrl", out var returnUrlValue) ? returnUrlValue.ToString() : null;
+        var email = query.TryGetValue("email", out var emailValue) ? emailValue.ToString() : null;
+
+        if (string.Equals(authMode.ToString(), "register", StringComparison.OrdinalIgnoreCase))
+        {
+            await mAuthModalHost!.ShowRegisterAsync();
+        }
+        else if (string.Equals(authMode.ToString(), "logout", StringComparison.OrdinalIgnoreCase))
+        {
+            await mAuthModalHost!.OpenLogoutConfirmAsync();
+        }
+        else
+        {
+            await mAuthModalHost!.ShowSignInAsync(returnUrl, error, email);
+        }
+
+        NavigationManager.NavigateTo(uri.GetLeftPart(UriPartial.Path), replace: true);
+    }
+
+    private async Task LoadMenuAsync()
+    {
+        IsMenuLoading = true;
+
+        try
+        {
+            var menuItems = await UserContextApiClient.GetMenuTreeAsync();
+            MenuItems = menuItems
+                .OrderBy(x => x.SortOrder)
+                .ToList();
+        }
+        catch (HttpRequestException ex)
+        {
+            Logger.LogWarning(ex, "Unable to load menu tree from API.");
+            MenuItems = [];
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unexpected error while loading menu tree.");
+            MenuItems = [];
+        }
+        finally
+        {
+            IsMenuLoading = false;
+        }
+    }
+
+    private async Task OpenSignInModalAsync()
+    {
+        if (mAuthModalHost is not null)
+        {
+            await mAuthModalHost.ShowSignInAsync(BuildReturnUrl());
+        }
+    }
+
+    private async Task OpenRegisterModalAsync()
+    {
+        if (mAuthModalHost is not null)
+        {
+            await mAuthModalHost.ShowRegisterAsync();
+        }
+    }
+
+    private async Task OpenLogoutModalAsync()
+    {
+        if (mAuthModalHost is not null)
+        {
+            await mAuthModalHost.OpenLogoutConfirmAsync();
+        }
+    }
+
+    private string BuildReturnUrl()
+    {
+        var relative = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        return string.IsNullOrWhiteSpace(relative) ? "/" : "/" + relative;
+    }
+
+    private static string BuildDisplayName(ClaimsPrincipal user)
+    {
+        var firstName = user.FindFirst(ClaimTypes.GivenName)?.Value;
+        var lastName = user.FindFirst(ClaimTypes.Surname)?.Value;
+        var fullName = string.Join(" ", new[] { firstName, lastName }.Where(static x => !string.IsNullOrWhiteSpace(x)));
+
+        if (!string.IsNullOrWhiteSpace(fullName))
+        {
+            return fullName;
+        }
+
+        return user.FindFirst(ClaimTypes.Email)?.Value
+            ?? user.Identity?.Name
+            ?? "User";
+    }
+
+    private static string BuildMenuUrl(MenuItemDto item)
+    {
+        if (!string.IsNullOrWhiteSpace(item.Action) && item.Action.StartsWith('/'))
+        {
+            return item.Action;
+        }
+
+        var segments = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(item.Area))
+        {
+            segments.Add(item.Area);
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.Controller))
+        {
+            segments.Add(item.Controller);
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.Action))
+        {
+            segments.Add(item.Action);
+        }
+
+        return segments.Count == 0 ? "/" : "/" + string.Join('/', segments).ToLowerInvariant();
+    }
+}

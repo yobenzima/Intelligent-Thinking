@@ -1,0 +1,34 @@
+@page "/login"
+@inject NavigationManager NavigationManager
+
+<PageTitle>Login</PageTitle>
+
+<div class="container py-4">
+    <div class="alert alert-info">Opening sign in...</div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
+        var redirect = "/?auth=signin";
+
+        if (query.TryGetValue("returnUrl", out var returnUrl) && !string.IsNullOrWhiteSpace(returnUrl))
+        {
+            redirect += $"&returnUrl={Uri.EscapeDataString(returnUrl!)}";
+        }
+
+        if (query.TryGetValue("error", out var error) && !string.IsNullOrWhiteSpace(error))
+        {
+            redirect += $"&error={Uri.EscapeDataString(error!)}";
+        }
+
+        if (query.TryGetValue("email", out var email) && !string.IsNullOrWhiteSpace(email))
+        {
+            redirect += $"&email={Uri.EscapeDataString(email!)}";
+        }
+
+        NavigationManager.NavigateTo(redirect, replace: true);
+    }
+}

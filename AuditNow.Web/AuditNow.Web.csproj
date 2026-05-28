@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AuditNow.Core\AuditNow.Core.csproj" />
+    <ProjectReference Include="..\AuditNow.ServiceDefaults\AuditNow.ServiceDefaults.csproj" />
+    <ProjectReference Include="..\AuditNow.CrossCutting.Identity\AuditNow.CrossCutting.Identity.csproj" />
+  </ItemGroup>
+
+</Project>

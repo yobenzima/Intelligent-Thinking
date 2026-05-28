@@ -1,0 +1,222 @@
+@page "/siteaudit/workflow-levels"
+@rendermode InteractiveServer
+@using AuditNow.Web.Services
+@inject SiteAuditWorkflowApiClient WorkflowClient
+@inject AppState AppState
+
+<PageTitle>Site Audit Workflow Configuration</PageTitle>
+
+<h1 class="h4 mb-1">Site Audit Workflow Configuration</h1>
+<p class="text-muted mb-3">First migrated server component calling the existing API directly.</p>
+
+<div class="d-flex justify-content-end mb-2">
+    <BusyIndicator IdleImage="/images/3.jpg" BusyImage="/images/4.jpg" Width="24px" Height="24px" />
+</div>
+
+<div class="card shadow-sm mb-3">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Workflow System Name</label>
+                <input class="form-control" @bind="mWorkflowSystemName" />
+            </div>
+            <div class="col-md-8 d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-primary" @onclick="LoadAsync" disabled="@mIsLoading">Load</button>
+                <button type="button" class="btn btn-outline-primary" @onclick="SaveAllAsync" disabled="@mIsSaving || mRows.Count == 0">Save All</button>
+                <button type="button" class="btn btn-outline-secondary" disabled>Create</button>
+                <button type="button" class="btn btn-outline-secondary" disabled>Edit Selected</button>
+                <button type="button" class="btn btn-outline-secondary" disabled>Delete Selected</button>
+                <button type="button" class="btn btn-outline-secondary" disabled>Export to Excel</button>
+                <button type="button" class="btn btn-outline-secondary" disabled>Export to PDF</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(mError))
+{
+    <div class="alert alert-danger">@mError</div>
+}
+
+@if (!string.IsNullOrWhiteSpace(mStatus))
+{
+    <div class="alert alert-info">@mStatus</div>
+}
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Level</th>
+                    <th>Parent</th>
+                    <th>After Create Selection</th>
+                    <th>Allow Batch</th>
+                    <th>Default Count</th>
+                    <th>Allow Manual Override</th>
+                    <th>Auto Renumber</th>
+                    <th>Enabled</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (mRows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="10" class="text-center py-4 text-muted">No rows loaded.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var row in mRows.OrderBy(r => r.LevelOrder))
+                    {
+                        <tr>
+                            <td>@row.LevelOrder</td>
+                            <td><strong>@row.NodeType</strong></td>
+                            <td>@(string.IsNullOrWhiteSpace(row.ParentNodeType) ? "-" : row.ParentNodeType)</td>
+                            <td>
+                                <select class="form-select form-select-sm" @bind="row.AfterCreateSelectionMode">
+                                    @foreach (var mode in mAfterCreateModes)
+                                    {
+                                        <option value="@mode.Value">@mode.Label</option>
+                                    }
+                                </select>
+                            </td>
+                            <td><input type="checkbox" class="form-check-input" @bind="row.AllowBatchCreate" /></td>
+                            <td><input type="number" min="1" max="999" class="form-control form-control-sm" @bind="row.DefaultBatchCreateCount" /></td>
+                            <td><input type="checkbox" class="form-check-input" @bind="row.AllowManualNumberOverride" /></td>
+                            <td><input type="checkbox" class="form-check-input" @bind="row.AutoRenumberOnInsert" /></td>
+                            <td><input type="checkbox" class="form-check-input" @bind="row.IsEnabled" /></td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="() => SaveRowAsync(row)" disabled="@mIsSaving">Save</button>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    private readonly (string Value, string Label)[] mAfterCreateModes =
+    [
+        ("SelectCreatedNode", "Select Created Node"),
+        ("SelectParent", "Select Parent"),
+        ("StayOnCurrent", "Stay on Current"),
+        ("PromptUser", "Prompt User")
+    ];
+
+    private string mWorkflowSystemName = "SiteAudit.Default";
+    private List<WorkflowLevelDefinitionDto> mRows = [];
+    private bool mIsLoading;
+    private bool mIsSaving;
+    private string? mError;
+    private string? mStatus;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        using var busyScope = AppState.EnterBusyScope();
+        mError = null;
+        mStatus = null;
+        mIsLoading = true;
+
+        try
+        {
+            mRows = (await WorkflowClient.GetWorkflowLevelsAsync(mWorkflowSystemName)).ToList();
+            mStatus = $"Loaded {mRows.Count} workflow level row(s).";
+        }
+        catch (Exception ex)
+        {
+            mError = ex.Message;
+        }
+        finally
+        {
+            mIsLoading = false;
+        }
+    }
+
+    private async Task SaveRowAsync(WorkflowLevelDefinitionDto row)
+    {
+        using var busyScope = AppState.EnterBusyScope();
+        mError = null;
+        mStatus = null;
+        mIsSaving = true;
+
+        try
+        {
+            var updated = await WorkflowClient.UpdateWorkflowLevelAsync(
+                new UpdateWorkflowLevelDefinitionRequest(
+                    row.WorkflowLevelDefinitionID,
+                    row.AfterCreateSelectionMode,
+                    row.AllowBatchCreate,
+                    row.DefaultBatchCreateCount,
+                    row.AllowManualNumberOverride,
+                    row.AutoRenumberOnInsert,
+                    row.IsEnabled));
+
+            CopyRowValues(updated, row);
+            mStatus = $"Saved {row.NodeType} (ID {row.WorkflowLevelDefinitionID}).";
+        }
+        catch (Exception ex)
+        {
+            mError = ex.Message;
+        }
+        finally
+        {
+            mIsSaving = false;
+        }
+    }
+
+    private async Task SaveAllAsync()
+    {
+        using var busyScope = AppState.EnterBusyScope();
+        mError = null;
+        mStatus = null;
+        mIsSaving = true;
+
+        try
+        {
+            foreach (var row in mRows)
+            {
+                var updated = await WorkflowClient.UpdateWorkflowLevelAsync(
+                    new UpdateWorkflowLevelDefinitionRequest(
+                        row.WorkflowLevelDefinitionID,
+                        row.AfterCreateSelectionMode,
+                        row.AllowBatchCreate,
+                        row.DefaultBatchCreateCount,
+                        row.AllowManualNumberOverride,
+                        row.AutoRenumberOnInsert,
+                        row.IsEnabled));
+
+                CopyRowValues(updated, row);
+            }
+
+            mStatus = $"Saved {mRows.Count} workflow level row(s).";
+        }
+        catch (Exception ex)
+        {
+            mError = ex.Message;
+        }
+        finally
+        {
+            mIsSaving = false;
+        }
+    }
+
+    private static void CopyRowValues(WorkflowLevelDefinitionDto source, WorkflowLevelDefinitionDto target)
+    {
+        target.AfterCreateSelectionMode = source.AfterCreateSelectionMode;
+        target.AllowBatchCreate = source.AllowBatchCreate;
+        target.DefaultBatchCreateCount = source.DefaultBatchCreateCount;
+        target.AllowManualNumberOverride = source.AllowManualNumberOverride;
+        target.AutoRenumberOnInsert = source.AutoRenumberOnInsert;
+        target.IsEnabled = source.IsEnabled;
+    }
+}
