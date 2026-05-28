@@ -32,7 +32,7 @@ public sealed class AuthController : Controller
     }
 
     [HttpPost("login")]
-    [ValidateAntiForgeryToken]
+    [IgnoreAntiforgeryToken]
     public async Task<IActionResult> Login([FromForm] LoginViewModel model)
     {
         if (!ModelState.IsValid)
@@ -60,7 +60,7 @@ public sealed class AuthController : Controller
     }
 
     [HttpPost("logout")]
-    [ValidateAntiForgeryToken]
+    [IgnoreAntiforgeryToken]
     public async Task<IActionResult> Logout([FromForm] string? returnUrl)
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme).ConfigureAwait(false);

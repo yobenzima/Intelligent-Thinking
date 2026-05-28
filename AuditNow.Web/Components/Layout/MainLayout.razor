@@ -1,14 +1,16 @@
 ﻿@using System.Security.Claims
 @using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.JSInterop
 @using Microsoft.AspNetCore.WebUtilities
 @inject NavigationManager NavigationManager
 @inject UserContextApiClient UserContextApiClient
 @inject ILogger<MainLayout> Logger
+@inject IJSRuntime JSRuntime
 @inherits LayoutComponentBase
 
 <div class="page">
     <header>
-        <nav class="navbar navbar-expand-lg navbar-dark nav border-bottom box-shadow mb-3">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary nav border-bottom box-shadow mb-3">
             <div class="container">
                 <a class="navbar-brand d-flex align-items-center" href="/">
                     <img src="images/Logo.png" alt="Audit Now Logo" class="me-2" />
@@ -38,7 +40,7 @@
                         else
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-light" href="/">Home</a>
+                                <a class="nav-link text-light" href="/"><i class="fas fa-home"></i> Home</a>
                             </li>
                             <li class="nav-item">
                                 <a class="nav-link text-light" href="/dashboard">Dashboard</a>
@@ -69,6 +71,10 @@
                             </Authorized>
                             <NotAuthorized>
                                 <div class="d-flex justify-content-end align-items-center navbar-auth-actions">
+                                    @if (ShowSessionExpiredWarning)
+                                    {
+                                        <span class="api-connection-badge session-expired-badge me-4">Your session has expired! Please log in again.</span>
+                                    }
                                     <button type="button" class="btn btn-warning btn-sm me-1" @onclick="OpenRegisterModalAsync">Register</button>
                                     <button type="button" class="btn btn-success btn-sm me-1" @onclick="OpenSignInModalAsync">Login</button>
                                 </div>
@@ -103,12 +109,18 @@
     private bool mHasResolvedAuthentication;
     private bool mHandledAuthQuery;
     private string? mMenuLoadedForUser;
+    private bool ShowSessionExpiredWarning { get; set; }
     private bool IsMenuLoading { get; set; } = true;
 
     private List<MenuItemDto> MenuItems { get; set; } = [];
 
     protected override async Task OnParametersSetAsync()
     {
+        var currentUri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+        var currentQuery = QueryHelpers.ParseQuery(currentUri.Query);
+        ShowSessionExpiredWarning = currentQuery.TryGetValue("sessionExpired", out var sessionExpiredValue)
+            && string.Equals(sessionExpiredValue.ToString(), "1", StringComparison.OrdinalIgnoreCase);
+
         var authenticationState = AuthenticationStateTask is null
             ? null
             : await AuthenticationStateTask;
@@ -140,6 +152,18 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (!IsMenuLoading && MenuItems.Count > 0)
+        {
+            try
+            {
+                await JSRuntime.InvokeVoidAsync("auditNowAdminSubmenuInit");
+            }
+            catch (JSDisconnectedException)
+            {
+                // Ignore during disconnect/navigation teardown.
+            }
+        }
+
         if (!mHandledAuthQuery && mAuthModalHost is not null)
         {
             mHandledAuthQuery = true;

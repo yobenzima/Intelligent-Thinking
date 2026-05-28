@@ -1,0 +1,14 @@
+@namespace Julia.Components.Replica
+
+@if (Exception is not null)
+{
+    <div class="small mt-2 exception-view">
+        <div class="fw-semibold">@Exception.GetType().Name</div>
+        <div>@Exception.Message</div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Exception? Exception { get; set; }
+}
