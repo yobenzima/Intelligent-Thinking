@@ -53,6 +53,33 @@ Latest commit: df0e032 - UI Conversion from ASP.NET Core MVC to Blazor Server
 - [x] Added ignore rule for `Julia.STACC.Aspire/` in `.gitignore`.
 - [x] Rewrote commit history to a single descriptive checkpoint commit message.
 
+## URL Map
+
+- Direct Blazor Web app: `http://localhost:5206` from `AuditNow.Web/Properties/launchSettings.json`.
+- Direct API app: `http://localhost:5037` from `AuditNow.Services.API/Properties/launchSettings.json`.
+- HTTPS API option: `https://localhost:7021` when the API is launched with the `https` profile.
+- AppHost/service-discovery URL: `https+http://auditnow-api` only works when the Web app is run through the AppHost/service graph, not when `AuditNow.Web` is started by itself.
+- Web development config currently points `Api:BaseUrl` to `http://localhost:5037` in `AuditNow.Web/appsettings.Development.json` so the Web app can call the API directly.
+- Auth endpoints on the Web app are POST-only: `/auth/login` and `/auth/logout`.
+- Route-based auth modal entry points use query parameters like `?auth=signin`, `?auth=register`, `?auth=logout`, and optional `returnUrl`, `email`, and `error` values.
+
+## URL Notes
+
+- If `AuditNow.Web` shows `No such host is known. (auditnow-api:443)`, it means the app is still trying to use AppHost service discovery while running standalone.
+- If the API is started separately, the Web app should target `http://localhost:5037` unless you intentionally switch it back to the AppHost URL.
+- Browsing directly to `/auth/login` will not work as a GET page; it is a POST endpoint used by the auth modal form.
+
+## Run Order
+
+- Standalone Web mode:
+  1. Start `AuditNow.Services.API` first on `http://localhost:5037`.
+  2. Start `AuditNow.Web` next on `http://localhost:5206`.
+  3. Open the Web app in the browser.
+- AppHost mode:
+  1. Start the AppHost solution entry instead of the Web/API projects individually.
+  2. Let service discovery supply `https+http://auditnow-api` automatically.
+- If the Web app reports `No such host is known. (auditnow-api:443)`, it is running in standalone mode with the AppHost URL still configured somewhere, so use the standalone API URL instead.
+
 ## Important Remaining Warning
 
 - [ ] Razor warning remains in `AuditNow.Web/Components/Controls/ModalDialog.razor` for unresolved `ExceptionView` component namespace.
